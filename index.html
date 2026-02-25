@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack Pro - Ultimate Workout Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        },
+                        dark: {
+                            bg: '#0f172a',
+                            card: '#1e293b',
+                            text: '#f1f5f9',
+                            border: '#334155'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        
+        /* Animations */
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+        @keyframes flicker {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+        
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        .pulse-ring::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 2px solid currentColor;
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        .streak-flame { animation: flicker 1.5s infinite alternate; }
+        
+        /* Glass Effects */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .dark .glass {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Card Hover */
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Progress Ring */
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        /* Range Input Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-track {
+            background: #e2e8f0;
+            height: 6px;
+            border-radius: 3px;
+        }
+        .dark input[type="range"]::-webkit-slider-track {
+            background: #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #3b82f6;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            margin-top: -6px;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        /* Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #3b82f6;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #3b82f6;
+        }
+        
+        /* Timer Display */
+        .timer-display {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum";
+        }
+        
+        /* Modal Transitions */
+        .modal {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.3s ease;
+        }
+        .modal.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+        
+        /* Toast Notification */
+        .toast {
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        /* Exercise Card Selection */
+        .exercise-card.selected {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+        .dark .exercise-card.selected {
+            background: #1e3a8a;
+            border-color: #3b82f6;
+        }
+        
+        /* Rest Timer Overlay */
+        .rest-overlay {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(8px);
+        }
+        
+        /* Confetti Animation */
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: -10px;
+            animation: confetti-fall 3s linear forwards;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-dark-bg dark:text-dark-text transition-colors duration-300">
+    <!-- App Container -->
+    <div class="max-w-md mx-auto bg-white dark:bg-dark-bg min-h-screen shadow-2xl relative overflow-hidden transition-colors duration-300" id="appContainer">
+        
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 sticky top-0 z-50 shadow-lg">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">FitTrack Pro</h1>
+                    <p class="text-sm opacity-90 font-medium" id="currentDate">Today</p>
+                </div>
+                <div class="flex gap-2">
+                    <!-- Dark Mode Toggle -->
+                    <button onclick="toggleDarkMode()" class="p-2 hover:bg-white/20 rounded-full transition relative group">
+                        <i class="fas fa-moon text-xl dark:hidden"></i>
+                        <i class="fas fa-sun text-xl hidden dark:block"></i>
+                        <span class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-black text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap">Theme</span>
+                    </button>
+                    <!-- Data Management -->
+                    <button onclick="showDataMenu()" class="p-2 hover:bg-white/20 rounded-full transition relative group">
+                        <i class="fas fa-database text-xl"></i>
+                        <span class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-black text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap">Data</span>
+                    </button>
+                    <!-- Notifications -->
+                    <button onclick="showNotifications()" class="relative p-2 hover:bg-white/20 rounded-full transition">
+                        <i class="fas fa-bell text-xl"></i>
+                        <span id="notifBadge" class="absolute top-0 right-0 bg-red-500 text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold hidden">0</span>
+                    </button>
+                    <!-- Profile -->
+                    <button onclick="showProfile()" class="p-2 hover:bg-white/20 rounded-full transition">
+                        <i class="fas fa-user-circle text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="flex justify-between mt-6 text-center">
+                <div class="glass rounded-2xl px-4 py-2 flex-1 mx-1">
+                    <div class="text-2xl font-bold streak-flame" id="streakCount">0</div>
+                    <div class="text-xs opacity-90 font-medium">Day Streak 🔥</div>
+                </div>
+                <div class="glass rounded-2xl px-4 py-2 flex-1 mx-1">
+                    <div class="text-2xl font-bold" id="workoutsThisWeek">0</div>
+                    <div class="text-xs opacity-90 font-medium">This Week</div>
+                </div>
+                <div class="glass rounded-2xl px-4 py-2 flex-1 mx-1">
+                    <div class="text-2xl font-bold" id="caloriesBurned">0</div>
+                    <div class="text-xs opacity-90 font-medium">Calories</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="flex border-b bg-white dark:bg-dark-card dark:border-dark-border sticky top-[104px] z-40 transition-colors">
+            <button onclick="switchTab('dashboard')" class="flex-1 py-3 text-center tab-active transition-colors" id="tab-dashboard">
+                <i class="fas fa-home mb-1 block text-lg"></i>
+                <span class="text-xs font-medium">Home</span>
+            </button>
+            <button onclick="switchTab('workouts')" class="flex-1 py-3 text-center text-gray-500 dark:text-gray-400 transition-colors" id="tab-workouts">
+                <i class="fas fa-dumbbell mb-1 block text-lg"></i>
+                <span class="text-xs font-medium">Workouts</span>
+            </button>
+            <button onclick="switchTab('exercises')" class="flex-1 py-3 text-center text-gray-500 dark:text-gray-400 transition-colors" id="tab-exercises">
+                <i class="fas fa-book mb-1 block text-lg"></i>
+                <span class="text-xs font-medium">Exercises</span>
+            </button>
+            <button onclick="switchTab('progress')" class="flex-1 py-3 text-center text-gray-500 dark:text-gray-400 transition-colors" id="tab-progress">
+                <i class="fas fa-chart-line mb-1 block text-lg"></i>
+                <span class="text-xs font-medium">Progress</span>
+            </button>
+            <button onclick="switchTab('social')" class="flex-1 py-3 text-center text-gray-500 dark:text-gray-400 transition-colors" id="tab-social">
+                <i class="fas fa-users mb-1 block text-lg"></i>
+                <span class="text-xs font-medium">Social</span>
+            </button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="pb-24 px-4 pt-4 space-y-4">
+            
+            <!-- Dashboard Tab -->
+            <div id="view-dashboard" class="space-y-4 slide-in">
+                <!-- Active Workout Card -->
+                <div id="activeWorkoutCard" class="hidden bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl p-5 text-white shadow-lg card-hover cursor-pointer" onclick="resumeWorkout()">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="bg-white/20 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">In Progress</span>
+                            <h3 class="text-xl font-bold mt-2" id="activeWorkoutName">Workout Name</h3>
+                            <p class="text-sm opacity-90 mt-1"><span id="completedExercises">0</span> of <span id="totalExercises">0</span> exercises</p>
+                        </div>
+                        <div class="bg-white/20 p-3 rounded-full pulse-ring relative">
+                            <i class="fas fa-play text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="flex justify-between text-sm mb-1">
+                            <span>Progress</span>
+                            <span id="workoutProgressPercent">0%</span>
+                        </div>
+                        <div class="bg-white/20 rounded-full h-2 overflow-hidden">
+                            <div id="workoutProgressBar" class="bg-white rounded-full h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center gap-2 text-sm opacity-90">
+                        <i class="fas fa-clock"></i>
+                        <span class="timer-display" id="activeWorkoutTimer">00:00</span>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="startQuickWorkout()" class="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-2xl shadow-md transition flex flex-col items-center gap-2 transform active:scale-95">
+                        <i class="fas fa-bolt text-2xl"></i>
+                        <span class="font-semibold text-sm">Quick Start</span>
+                    </button>
+                    <button onclick="openExerciseLibrary()" class="bg-purple-600 hover:bg-purple-700 text-white p-4 rounded-2xl shadow-md transition flex flex-col items-center gap-2 transform active:scale-95">
+                        <i class="fas fa-search text-2xl"></i>
+                        <span class="font-semibold text-sm">Find Exercise</span>
+                    </button>
+                </div>
+
+                <!-- Today's Schedule -->
+                <div class="bg-white dark:bg-dark-card rounded-2xl p-5 shadow-sm border dark:border-dark-border transition-colors">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-lg dark:text-white">Today's Plan</h3>
+                        <button onclick="switchTab('workouts')" class="text-blue-600 dark:text-blue-400 text-sm font-semibold hover:underline">View All</button>
+                    </div>
+                    <div class="space-y-3" id="todaySchedule">
+                        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+                            <i class="fas fa-calendar-day text-4xl mb-2 opacity-50"></i>
+                            <p>No workouts scheduled for today</p>
+                            <button onclick="switchTab('workouts')" class="mt-3 text-blue-600 font-semibold text-sm">Browse Workouts</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weekly Overview -->
+                <div class="bg-white dark:bg-dark-card rounded-2xl p-5 shadow-sm border dark:border-dark-border transition-colors">
+                    <h3 class="font-bold text-lg mb-4 dark:text-white">This Week</h3>
+                    <div class="flex justify-between items-end h-24 gap-2" id="weeklyChart">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Health Integration -->
+                <div class="bg-gradient-to-r from-pink-500 to-orange-400 rounded-2xl p-5 text-white shadow-md">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="bg-white/20 p-2 rounded-xl">
+                                <i class="fas fa-heartbeat text-2xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold">Health Sync</h4>
+                                <p class="text-xs opacity-90">Live data connection</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                            <span class="text-xs font-medium">Active</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm">
+                            <div class="text-xl font-bold" id="healthSteps">0</div>
+                            <div class="text-xs opacity-80">Steps</div>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm">
+                            <div class="text-xl font-bold" id="healthDistance">0.0</div>
+                            <div class="text-xs opacity-80">Miles</div>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm">
+                            <div class="text-xl font-bold" id="healthCalories">0</div>
+                            <div class="text-xs opacity-80">Active Cal</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Workouts Tab -->
+            <div id="view-workouts" class="hidden space-y-4 slide-in">
+                <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                    <button onclick="filterWorkouts('all')" class="filter-btn px-4 py-2 bg-blue-600 text-white rounded-full text-sm font-semibold whitespace-nowrap transition" data-filter="all">All</button>
+                    <button onclick="filterWorkouts('strength')" class="filter-btn px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-sm font-semibold whitespace-nowrap transition" data-filter="strength">Strength</button>
+                    <button onclick="filterWorkouts('cardio')" class="filter-btn px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-sm font-semibold whitespace-nowrap transition" data-filter="cardio">Cardio</button>
+                    <button onclick="filterWorkouts('hiit')" class="filter-btn px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-sm font-semibold whitespace-nowrap transition" data-filter="hiit">HIIT</button>
+                </div>
+
+                <div class="space-y-3" id="workoutList">
+                    <!-- Populated by JS -->
+                </div>
+
+                <button onclick="createCustomWorkout()" class="w-full py-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-2xl text-gray-500 dark:text-gray-400 font-semibold hover:border-blue-500 hover:text-blue-500 dark:hover:border-blue-400 dark:hover:text-blue-400 transition flex items-center justify-center gap-2">
+                    <i class="fas fa-plus"></i>Create Custom Workout
+                </button>
+            </div>
+
+            <!-- Exercises Tab -->
+            <div id="view-exercises" class="hidden space-y-4 slide-in">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" id="exerciseSearch" placeholder="Search exercises..." 
+                        class="w-full pl-12 pr-4 py-3 bg-white dark:bg-dark-card border dark:border-dark-border rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white transition"
+                        oninput="searchExercises(this.value)">
+                </div>
+                
+                <div class="flex gap-2 flex-wrap" id="muscleFilters">
+                    <button onclick="filterByMuscle('all')" class="muscle-filter px-3 py-1 bg-blue-600 text-white rounded-full text-xs font-semibold" data-muscle="all">All</button>
+                    <button onclick="filterByMuscle('chest')" class="muscle-filter px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-semibold" data-muscle="chest">Chest</button>
+                    <button onclick="filterByMuscle('back')" class="muscle-filter px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-semibold" data-muscle="back">Back</button>
+                    <button onclick="filterByMuscle('legs')" class="muscle-filter px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-semibold" data-muscle="legs">Legs</button>
+                    <button onclick="filterByMuscle('shoulders')" class="muscle-filter px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-semibold" data-muscle="shoulders">Shoulders</button>
+                    <button onclick="filterByMuscle('arms')" class="muscle-filter px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-semibold" data-muscle="arms">Arms</button>
+                    <button onclick="filterByMuscle('core')" class="muscle-filter px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-semibold" data-muscle="core">Core</button>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3" id="exerciseList">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Progress Tab -->
+            <div id="view-progress" class="hidden space-y-4 slide-in">
+                <!-- Export Buttons -->
+                <div class="flex gap-2">
+                    <button onclick="exportToPDF()" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition">
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </button>
+                    <button onclick="exportToCSV()" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition">
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </button>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white dark:bg-dark-card p-4 rounded-2xl shadow-sm border dark:border-dark-border text-center transition-colors">
+                        <div class="text-3xl font-bold text-blue-600" id="totalWorkouts">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Total Workouts</div>
+                    </div>
+                    <div class="bg-white dark:bg-dark-card p-4 rounded-2xl shadow-sm border dark:border-dark-border text-center transition-colors">
+                        <div class="text-3xl font-bold text-green-600" id="totalVolume">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Total Volume (lbs)</div>
+                    </div>
+                    <div class="bg-white dark:bg-dark-card p-4 rounded-2xl shadow-sm border dark:border-dark-border text-center transition-colors">
+                        <div class="text-3xl font-bold text-purple-600" id="currentStreak">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Day Streak</div>
+                    </div>
+                    <div class="bg-white dark:bg-dark-card p-4 rounded-2xl shadow-sm border dark:border-dark-border text-center transition-colors">
+                        <div class="text-3xl font-bold text-orange-600" id="totalTime">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Hours Trained</div>
+                    </div>
+                </div>
+
+                <!-- Weight Progress Chart -->
+                <div class="bg-white dark:bg-dark-card p-5 rounded-2xl shadow-sm border dark:border-dark-border transition-colors">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold dark:text-white">Weight Progress</h3>
+                        <select id="chartExerciseSelect" onchange="updateProgressChart()" class="text-sm border rounded-lg px-2 py-1 dark:bg-dark-card dark:border-dark-border dark:text-white">
+                            <option value="bench">Bench Press</option>
+                            <option value="squat">Squat</option>
+                            <option value="deadlift">Deadlift</option>
+                        </select>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Volume Chart -->
+                <div class="bg-white dark:bg-dark-card p-5 rounded-2xl shadow-sm border dark:border-dark-border transition-colors">
+                    <h3 class="font-bold mb-4 dark:text-white">Weekly Volume</h3>
+                    <div class="h-48">
+                        <canvas id="volumeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Personal Records -->
+                <div class="bg-white dark:bg-dark-card p-5 rounded-2xl shadow-sm border dark:border-dark-border transition-colors">
+                    <h3 class="font-bold mb-4 flex items-center gap-2 dark:text-white">
+                        <i class="fas fa-trophy text-yellow-500"></i> Personal Records
+                    </h3>
+                    <div class="space-y-3" id="personalRecordsList">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Social Tab -->
+            <div id="view-social" class="hidden space-y-4 slide-in">
+                <button onclick="shareWorkout()" class="w-full bg-gradient-to-r from-pink-500 to-orange-400 text-white p-4 rounded-2xl font-bold shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 transform active:scale-95">
+                    <i class="fas fa-share-alt"></i>
+                    Share Today's Achievement
+                </button>
+
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-lg dark:text-white">Community Feed</h3>
+                    <button onclick="refreshFeed()" class="text-blue-600 dark:text-blue-400 text-sm font-semibold">
+                        <i class="fas fa-sync-alt mr-1"></i>Refresh
+                    </button>
+                </div>
+
+                <div class="space-y-4" id="socialFeed">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Floating Action Button -->
+        <button onclick="showQuickLog()" class="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-2xl flex items-center justify-center text-2xl hover:scale-110 transition transform z-40">
+            <i class="fas fa-plus"></i>
+        </button>
+
+        <!-- Active Workout Overlay -->
+        <div id="activeWorkoutOverlay" class="hidden fixed inset-0 bg-white dark:bg-dark-bg z-50 flex flex-col transition-colors">
+            <!-- Overlay Header -->
+            <div class="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 shadow-lg">
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="minimizeWorkout()" class="text-white/80 hover:text-white transition">
+                        <i class="fas fa-chevron-down text-2xl"></i>
+                    </button>
+                    <h2 class="text-xl font-bold" id="overlayWorkoutName">Workout</h2>
+                    <button onclick="finishWorkout()" class="text-white/80 hover:text-white transition">
+                        <i class="fas fa-check text-2xl"></i>
+                    </button>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div class="text-center">
+                        <div class="text-4xl font-bold timer-display" id="overlayTimer">00:00</div>
+                        <div class="text-xs opacity-80">Duration</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-4xl font-bold" id="overlayVolume">0</div>
+                        <div class="text-xs opacity-80">Volume</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-4xl font-bold" id="overlaySets">0</div>
+                        <div class="text-xs opacity-80">Sets</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exercise List -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4" id="activeExerciseList">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Bottom Controls -->
+            <div class="p-4 border-t dark:border-dark-border bg-white dark:bg-dark-card transition-colors">
+                <div class="flex gap-2 mb-3">
+                    <button onclick="addExerciseToWorkout()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-sm transition">
+                        <i class="fas fa-plus mr-2"></i>Add Exercise
+                    </button>
+                    <button onclick="toggleRestTimer()" class="px-4 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-xl transition" title="Rest Timer">
+                        <i class="fas fa-stopwatch text-xl dark:text-white"></i>
+                    </button>
+                </div>
+                <div class="flex justify-between text-sm text-gray-500 dark:text-gray-400">
+                    <span>Started: <span id="workoutStartTime">--:--</span></span>
+                    <button onclick="cancelWorkout()" class="text-red-500 hover:text-red-600 font-semibold">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rest Timer Overlay -->
+        <div id="restTimerOverlay" class="hidden fixed inset-0 rest-overlay z-[60] flex flex-col items-center justify-center text-white">
+            <div class="text-center">
+                <div class="text-6xl mb-4"><i class="fas fa-hourglass-half"></i></div>
+                <h2 class="text-2xl font-bold mb-2">Rest Timer</h2>
+                <div class="text-8xl font-bold timer-display mb-8" id="restTimerDisplay">00:00</div>
+                <div class="flex gap-4 justify-center">
+                    <button onclick="adjustRestTime(-30)" class="w-16 h-16 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-2xl transition">-30s</button>
+                    <button onclick="toggleRestPause()" class="w-20 h-20 bg-white text-gray-900 hover:bg-gray-100 rounded-full flex items-center justify-center text-3xl transition" id="restPauseBtn">
+                        <i class="fas fa-pause"></i>
+                    </button>
+                    <button onclick="adjustRestTime(30)" class="w-16 h-16 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-2xl transition">+30s</button>
+                </div>
+                <button onclick="closeRestTimer()" class="mt-8 text-white/60 hover:text-white transition">Skip Rest</button>
+            </div>
+        </div>
+
+        <!-- Exercise Detail Modal -->
+        <div id="exerciseModal" class="modal fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            <div class="modal-content bg-white dark:bg-dark-card w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] overflow-y-auto">
+                <div class="relative">
+                    <div class="aspect-video bg-black">
+                        <iframe id="exerciseVideo" class="w-full h-full" frameborder="0" allowfullscreen></iframe>
+                    </div>
+                    <button onclick="closeModal('exerciseModal')" class="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white w-10 h-10 rounded-full flex items-center justify-center transition">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-3">
+                        <h2 id="exerciseTitle" class="text-2xl font-bold dark:text-white">Exercise Name</h2>
+                        <button onclick="toggleFavoriteExercise()" id="favoriteBtn" class="text-gray-400 hover:text-red-500 transition text-2xl">
+                            <i class="far fa-heart"></i>
+                        </button>
+                    </div>
+                    <div class="flex gap-2 mb-4 flex-wrap">
+                        <span id="exerciseMuscle" class="bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-full text-xs font-semibold">Muscle</span>
+                        <span id="exerciseDifficulty" class="bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 px-3 py-1 rounded-full text-xs font-semibold">Difficulty</span>
+                        <span id="exerciseEquipment" class="bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300 px-3 py-1 rounded-full text-xs font-semibold">Equipment</span>
+                    </div>
+                    <p id="exerciseDescription" class="text-gray-600 dark:text-gray-300 text-sm mb-4 leading-relaxed">Description</p>
+                    
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl mb-4">
+                        <h4 class="font-bold text-sm mb-3 dark:text-white">Instructions:</h4>
+                        <ol id="exerciseInstructions" class="text-sm text-gray-600 dark:text-gray-300 space-y-2 list-decimal list-inside">
+                        </ol>
+                    </div>
+
+                    <div class="bg-blue-50 dark:bg-blue-900/30 p-4 rounded-xl mb-4">
+                        <h4 class="font-bold text-sm mb-2 text-blue-900 dark:text-blue-300">Pro Tips:</h4>
+                        <ul id="exerciseTips" class="text-sm text-blue-800 dark:text-blue-200 space-y-1 list-disc list-inside">
+                        </ul>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button onclick="addToCurrentWorkout()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold transition">
+                            Add to Workout
+                        </button>
+                        <button onclick="logExerciseHistory()" class="px-4 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-xl transition dark:text-white" title="View History">
+                            <i class="fas fa-history"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workout Complete Modal -->
+        <div id="completeModal" class="modal fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            <div class="modal-content bg-white dark:bg-dark-card w-full max-w-sm rounded-2xl p-8 text-center shadow-2xl">
+                <div class="w-24 h-24 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg animate-bounce">
+                    <i class="fas fa-trophy text-4xl text-white"></i>
+                </div>
+                <h2 class="text-3xl font-bold mb-2 dark:text-white">Workout Complete! 🎉</h2>
+                <p class="text-gray-600 dark:text-gray-300 mb-6">You crushed it today! Keep up the amazing work.</p>
+                
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
+                        <div class="text-xl font-bold text-blue-600" id="completeDuration">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">Minutes</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
+                        <div class="text-xl font-bold text-green-600" id="completeVolume">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">Lbs</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
+                        <div class="text-xl font-bold text-orange-600" id="completeCalories">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">Calories</div>
+                    </div>
+                </div>
+
+                <div class="bg-yellow-50 dark:bg-yellow-900/30 p-4 rounded-xl mb-6 hidden" id="newPRBadge">
+                    <div class="flex items-center justify-center gap-2 text-yellow-700 dark:text-yellow-300 font-bold">
+                        <i class="fas fa-star"></i>
+                        <span>New Personal Record!</span>
+                    </div>
+                </div>
+                
+                <button onclick="shareWorkout()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold mb-3 transition flex items-center justify-center gap-2">
+                    <i class="fas fa-share-alt"></i> Share Achievement
+                </button>
+                <button onclick="closeCompleteModal()" class="w-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 py-3 rounded-xl font-bold transition">
+                    Back to Dashboard
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Log Modal -->
+        <div id="quickLogModal" class="modal fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm">
+            <div class="modal-content bg-white dark:bg-dark-card w-full max-w-md rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold dark:text-white">Quick Log</h2>
+                    <button onclick="closeModal('quickLogModal')" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="quickLog('weight')" class="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-900/50 transition text-left">
+                        <i class="fas fa-weight text-2xl text-blue-600 mb-2 block"></i>
+                        <span class="font-semibold dark:text-white">Body Weight</span>
+                    </button>
+                    <button onclick="quickLog('measurement')" class="p-4 bg-green-50 dark:bg-green-900/30 rounded-xl hover:bg-green-100 dark:hover:bg-green-900/50 transition text-left">
+                        <i class="fas fa-ruler text-2xl text-green-600 mb-2 block"></i>
+                        <span class="font-semibold dark:text-white">Measurement</span>
+                    </button>
+                    <button onclick="quickLog('food')" class="p-4 bg-orange-50 dark:bg-orange-900/30 rounded-xl hover:bg-orange-100 dark:hover:bg-orange-900/50 transition text-left">
+                        <i class="fas fa-utensils text-2xl text-orange-600 mb-2 block"></i>
+                        <span class="font-semibold dark:text-white">Nutrition</span>
+                    </button>
+                    <button onclick="quickLog('sleep')" class="p-4 bg-purple-50 dark:bg-purple-900/30 rounded-xl hover:bg-purple-100 dark:hover:bg-purple-900/50 transition text-left">
+                        <i class="fas fa-bed text-2xl text-purple-600 mb-2 block"></i>
+                        <span class="font-semibold dark:text-white">Sleep</span>
+                    </button>
+                    <button onclick="quickLog('water')" class="p-4 bg-cyan-50 dark:bg-cyan-900/30 rounded-xl hover:bg-cyan-100 dark:hover:bg-cyan-900/50 transition text-left">
+                        <i class="fas fa-tint text-2xl text-cyan-600 mb-2 block"></i>
+                        <span class="font-semibold dark:text-white">Water</span>
+                    </button>
+                    <button onclick="quickLog('photo')" class="p-4 bg-pink-50 dark:bg-pink-900/30 rounded-xl hover:bg-pink-100 dark:hover:bg-pink-900/50 transition text-left">
+                        <i class="fas fa-camera text-2xl text-pink-600 mb-2 block"></i>
+                        <span class="font-semibold dark:text-white">Progress Photo</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Management Modal -->
+        <div id="dataModal" class="modal fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            <div class="modal-content bg-white dark:bg-dark-card w-full max-w-md rounded-2xl p-6 shadow-2xl">
+                <h2 class="text-xl font-bold mb-4 dark:text-white">Data Management</h2>
+                <div class="space-y-3">
+                    <button onclick="exportAllData()" class="w-full p-4 bg-blue-50 dark:bg-blue-900/30 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-900/50 transition flex items-center gap-3">
+                        <i class="fas fa-download text-blue-600 text-xl"></i>
+                        <div class="text-left">
+                            <div class="font-semibold dark:text-white">Export All Data</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">Download JSON backup</div>
+                        </div>
+                    </button>
+                    <button onclick="importData()" class="w-full p-4 bg-green-50 dark:bg-green-900/30 rounded-xl hover:bg-green-100 dark:hover:bg-green-900/50 transition flex items-center gap-3">
+                        <i class="fas fa-upload text-green-600 text-xl"></i>
+                        <div class="text-left">
+                            <div class="font-semibold dark:text-white">Import Data</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">Restore from JSON file</div>
+                        </div>
+                    </button>
+                    <button onclick="clearAllData()" class="w-full p-4 bg-red-50 dark:bg-red-900/30 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/50 transition flex items-center gap-3">
+                        <i class="fas fa-trash-alt text-red-600 text-xl"></i>
+                        <div class="text-left">
+                            <div class="font-semibold text-red-600">Clear All Data</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400">Delete everything permanently</div>
+                        </div>
+                    </button>
+                </div>
+                <button onclick="closeModal('dataModal')" class="w-full mt-4 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 py-3 rounded-xl font-bold transition">
+                    Close
+                </button>
+            </div>
+        </div>
+
+        <!-- Settings/Profile Modal -->
+        <div id="profileModal" class="modal fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+            <div class="modal-content bg-white dark:bg-dark-card w-full max-w-md rounded-2xl p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold dark:text-white">Settings</h2>
+                    <button onclick="closeModal('profileModal')" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-6">
+                    <!-- Sound Settings -->
+                    <div>
+                        <h3 class="font-semibold mb-3 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-volume-up text-blue-600"></i> Sound & Audio
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm dark:text-gray-300">Timer Sounds</span>
+                                <button onclick="toggleSetting('timerSound')" id="setting-timerSound" class="w-12 h-6 bg-blue-600 rounded-full relative transition">
+                                    <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full transition"></div>
+                                </button>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm dark:text-gray-300">Completion Chime</span>
+                                <button onclick="toggleSetting('completionSound')" id="setting-completionSound" class="w-12 h-6 bg-blue-600 rounded-full relative transition">
+                                    <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full transition"></div>
+                                </button>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm dark:text-gray-300">Rest Timer Alert</span>
+                                <button onclick="toggleSetting('restAlert')" id="setting-restAlert" class="w-12 h-6 bg-blue-600 rounded-full relative transition">
+                                    <div class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full transition"></div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Units -->
+                    <div>
+                        <h3 class="font-semibold mb-3 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-balance-scale text-blue-600"></i> Units
+                        </h3>
+                        <div class="flex gap-2">
+                            <button onclick="setUnit('imperial')" id="unit-imperial" class="flex-1 py-2 bg-blue-600 text-white rounded-lg font-semibold text-sm transition">Imperial (lbs)</button>
+                            <button onclick="setUnit('metric')" id="unit-metric" class="flex-1 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-semibold text-sm transition">Metric (kg)</button>
+                        </div>
+                    </div>
+
+                    <!-- Rest Timer Default -->
+                    <div>
+                        <h3 class="font-semibold mb-3 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-stopwatch text-blue-600"></i> Default Rest Time
+                        </h3>
+                        <input type="range" min="30" max="300" step="30" value="90" id="defaultRestTime" oninput="updateRestTimeDisplay(this.value)" class="w-full mb-2">
+                        <div class="text-center text-sm font-semibold text-blue-600"><span id="restTimeDisplay">90</span> seconds</div>
+                    </div>
+                </div>
+
+                <button onclick="saveSettings()" class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold transition">
+                    Save Settings
+                </button>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="toast fixed top-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-xl shadow-2xl z-[80] flex items-center gap-3">
+            <i id="toastIcon" class="fas fa-check-circle text-green-400"></i>
+            <span id="toastMessage">Notification</span>
+        </div>
+
+        <!-- Hidden file input for import -->
+        <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="handleFileImport(event)">
+    </div>
+
+    <script>
+        // ==================== APP STATE - ALL LOCAL STORAGE ====================
+        const AppState = {
+            currentTab: 'dashboard',
+            activeWorkout: null,
+            workoutTimer: null,
+            workoutSeconds: 0,
+            restTimer: null,
+            restSeconds: 0,
+            restPaused: false,
+            charts: {},
+            settings: {
+                darkMode: false,
+                timerSound: true,
+                completionSound: true,
+                restAlert: true,
+                unit: 'imperial',
+                defaultRestTime: 90
+            },
+            data: {
+                workouts: [],
+                exercises: [],
+                history: [],
+                personalRecords: {},
+                favorites: [],
+                stats: {
+                    totalWorkouts: 0,
+                    totalVolume: 0,
+                    currentStreak: 0,
+                    lastWorkoutDate: null,
+                    totalTime: 0
+                },
+                health: {
+                    steps: 0,
+                    distance: 0,
+                    calories: 0
+                }
+            }
+        };
+
+        // ==================== LOCAL STORAGE KEYS ====================
+        const STORAGE_KEYS = {
+            DATA: 'fittrack_data_v1',
+            SETTINGS: 'fittrack_settings_v1',
+            ACTIVE_WORKOUT: 'fittrack_active_workout_v1'
+        };
+
+        // ==================== EXERCISE DATABASE (LOCAL) ====================
+        const ExerciseDB = [
+            {
+                id: 1,
+                name: "Barbell Bench Press",
+                muscle: "chest",
+                difficulty: "Intermediate",
+                equipment: "Barbell",
+                videoId: "rT7DgCr-3pg",
+                description: "The quintessential chest exercise for building upper body strength and mass.",
+                instructions: [
+                    "Lie flat on a bench with eyes under the bar",
+                    "Grip the bar slightly wider than shoulder-width",
+                    "Plant feet firmly on the floor and arch back slightly",
+                    "Lower the bar to mid-chest with control",
+                    "Press the bar up explosively to starting position"
+                ],
+                tips: [
+                    "Keep wrists straight and stacked over elbows",
+                    "Don't bounce the bar off your chest",
+                    "Maintain tight core throughout the movement"
+                ]
+            },
+            {
+                id: 2,
+                name: "Deadlift",
+                muscle: "back",
+                difficulty: "Advanced",
+                equipment: "Barbell",
+                videoId: "op9kVnSso6Q",
+                description: "The ultimate full-body strength exercise targeting posterior chain.",
+                instructions: [
+                    "Stand with feet hip-width apart, toes under the bar",
+                    "Bend at hips and knees to grip the bar just outside legs",
+                    "Keep chest up, back straight, and shoulders over the bar",
+                    "Drive through heels and extend hips forward simultaneously",
+                    "Stand tall with shoulders back, then hinge hips to lower"
+                ],
+                tips: [
+                    "Keep bar close to your body throughout",
+                    "Don't round your lower back",
+                    "Engage lats before pulling"
+                ]
+            },
+            {
+                id: 3,
+                name: "Barbell Squat",
+                muscle: "legs",
+                difficulty: "Intermediate",
+                equipment: "Barbell",
+                videoId: "Dy28eq2PjcM",
+                description: "The king of leg exercises for building lower body strength and power.",
+                instructions: [
+                    "Position bar on upper traps/rear delts",
+                    "Stand with feet shoulder-width apart, toes slightly out",
+                    "Brace core and break at hips and knees simultaneously",
+                    "Descend until hip crease breaks parallel with knee",
+                    "Drive up through mid-foot, keeping chest up"
+                ],
+                tips: [
+                    "Keep knees tracking over toes",
+                    "Maintain neutral spine throughout",
+                    "Don't let heels lift off the ground"
+                ]
+            },
+            {
+                id: 4,
+                name: "Pull-Ups",
+                muscle: "back",
+                difficulty: "Intermediate",
+                equipment: "Pull-up Bar",
+                videoId: "eGo4IYlbE5g",
+                description: "The best bodyweight exercise for building a wide, strong back.",
+                instructions: [
+                    "Hang with arms fully extended, palms facing away",
+                    "Engage lats and pull up until chin clears the bar",
+                    "Focus on driving elbows down and back",
+                    "Lower with control to full arm extension",
+                    "Repeat without swinging or kipping"
+                ],
+                tips: [
+                    "Imagine pulling elbows into your back pockets",
+                    "Keep core tight to prevent swinging",
+                    "Full range of motion is key"
+                ]
+            },
+            {
+                id: 5,
+                name: "Overhead Press",
+                muscle: "shoulders",
+                difficulty: "Intermediate",
+                equipment: "Barbell",
+                videoId: "2yjwXTZQDDI",
+                description: "Build boulder shoulders and upper body pressing power.",
+                instructions: [
+                    "Stand with bar at shoulder height, grip slightly wider than shoulders",
+                    "Brace core and squeeze glutes",
+                    "Press bar straight up, moving head back slightly",
+                    "Lock out arms overhead with bar over mid-foot",
+                    "Lower with control to starting position"
+                ],
+                tips: [
+                    "Don't arch lower back excessively",
+                    "Keep wrists straight and elbows tucked",
+                    "Full body tension is crucial"
+                ]
+            },
+            {
+                id: 6,
+                name: "Dumbbell Bicep Curls",
+                muscle: "arms",
+                difficulty: "Beginner",
+                equipment: "Dumbbells",
+                videoId: "ykJmrZ5v0Oo",
+                description: "Isolation exercise for building peak bicep development.",
+                instructions: [
+                    "Stand with dumbbells at sides, palms facing forward",
+                    "Keep elbows tucked at your sides",
+                    "Curl weights up by flexing biceps",
+                    "Squeeze at the top, then lower with control",
+                    "Avoid swinging or using momentum"
+                ],
+                tips: [
+                    "Don't let elbows drift forward",
+                    "Control the negative portion",
+                    "Full extension at the bottom"
+                ]
+            },
+            {
+                id: 7,
+                name: "Plank",
+                muscle: "core",
+                difficulty: "Beginner",
+                equipment: "None",
+                videoId: "pSHjTRCQW-0",
+                description: "Isometric core exercise for building stability and endurance.",
+                instructions: [
+                    "Start in push-up position on forearms",
+                    "Keep body in straight line from head to heels",
+                    "Engage core and squeeze glutes",
+                    "Hold position without letting hips sag or rise",
+                    "Breathe normally throughout"
+                ],
+                tips: [
+                    "Don't hold your breath",
+                    "Quality over quantity",
+                    "Progress by adding time or weight"
+                ]
+            },
+            {
+                id: 8,
+                name: "Leg Press",
+                muscle: "legs",
+                difficulty: "Beginner",
+                equipment: "Machine",
+                videoId: "IZxyjW7MPJQ",
+                description: "Machine-based leg exercise allowing heavy loading with safety.",
+                instructions: [
+                    "Sit in machine with back flat against pad",
+                    "Place feet shoulder-width apart on platform",
+                    "Release safety handles and lower weight with control",
+                    "Lower until knees reach 90 degrees",
+                    "Press through heels to extend legs"
+                ],
+                tips: [
+                    "Don't lock knees at the top",
+                    "Keep lower back pressed into seat",
+                    "Full range of motion for best results"
+                ]
+            },
+            {
+                id: 9,
+                name: "Incline Dumbbell Press",
+                muscle: "chest",
+                difficulty: "Intermediate",
+                equipment: "Dumbbells",
+                videoId: "8iPEnn-ltC8",
+                description: "Targets upper chest (clavicular head) for complete chest development.",
+                instructions: [
+                    "Set bench to 30-45 degree incline",
+                    "Start with dumbbells at shoulder height, palms facing forward",
+                    "Press up and slightly inward",
+                    "Lower with control to feel stretch in upper chest",
+                    "Keep elbows tucked about 75 degrees"
+                ],
+                tips: [
+                    "Don't set incline too steep (becomes shoulder press)",
+                    "Control the dumbbells throughout",
+                    "Squeeze chest at the top"
+                ]
+            },
+            {
+                id: 10,
+                name: "Cable Rows",
+                muscle: "back",
+                difficulty: "Beginner",
+                equipment: "Cable Machine",
+                videoId: "GZbfZ033f74",
+                description: "Excellent for building thickness in the mid-back and lats.",
+                instructions: [
+                    "Sit at cable row station with feet on platform",
+                    "Grip attachment with arms extended",
+                    "Sit tall with chest up and shoulders back",
+                    "Pull handle to lower chest, squeezing shoulder blades",
+                    "Extend arms with control, maintaining posture"
+                ],
+                tips: [
+                    "Don't round lower back",
+                    "Pull with elbows, not hands",
+                    "Full stretch at the start of each rep"
+                ]
+            },
+            {
+                id: 11,
+                name: "Lateral Raises",
+                muscle: "shoulders",
+                difficulty: "Beginner",
+                equipment: "Dumbbells",
+                videoId: "3VcKaXpzqRo",
+                description: "Isolation movement for building wide, capped shoulders.",
+                instructions: [
+                    "Stand with dumbbells at sides, slight bend in elbows",
+                    "Raise arms out to sides until parallel with floor",
+                    "Lead with elbows, not hands",
+                    "Pause briefly at the top",
+                    "Lower with control, resisting gravity"
+                ],
+                tips: [
+                    "Don't swing the weight up",
+                    "Keep reps controlled and deliberate",
+                    "Slight forward lean can help target medial delt"
+                ]
+            },
+            {
+                id: 12,
+                name: "Romanian Deadlift",
+                muscle: "legs",
+                difficulty: "Intermediate",
+                equipment: "Barbell",
+                videoId: "jEy_czb3RKA",
+                description: "Hip hinge movement targeting hamstrings and glutes.",
+                instructions: [
+                    "Stand holding bar at hip level with pronated grip",
+                    "Slight bend in knees, shoulders back",
+                    "Push hips back while lowering bar down thighs",
+                    "Lower until you feel stretch in hamstrings (usually mid-shin)",
+                    "Drive hips forward to return to standing"
+                ],
+                tips: [
+                    "Keep bar close to body",
+                    "Feel the stretch in hamstrings, not lower back",
+                    "Don't squat the weight down"
+                ]
+            },
+            {
+                id: 13,
+                name: "Face Pulls",
+                muscle: "shoulders",
+                difficulty: "Beginner",
+                equipment: "Cable Machine",
+                videoId: "rep-qVOkqgk",
+                description: "Rear delt and upper back exercise for shoulder health.",
+                instructions: [
+                    "Set cable at upper chest height with rope attachment",
+                    "Pull rope toward face, separating ends as you pull",
+                    "Externally rotate shoulders at end range",
+                    "Squeeze rear delts and upper back",
+                    "Return with control to starting position"
+                ],
+                tips: [
+                    "Keep elbows high and wide",
+                    "Focus on rear delt engagement",
+                    "Control the weight, don't rush"
+                ]
+            },
+            {
+                id: 14,
+                name: "Bulgarian Split Squat",
+                muscle: "legs",
+                difficulty: "Intermediate",
+                equipment: "Dumbbells",
+                videoId: "2C-uNgKwPLE",
+                description: "Unilateral leg exercise for fixing imbalances and building stability.",
+                instructions: [
+                    "Stand about 2 feet in front of bench with rear foot elevated",
+                    "Hold dumbbells at sides or bar on back",
+                    "Lower rear knee toward ground, keeping torso upright",
+                    "Front knee tracks over toe, thigh breaks parallel",
+                    "Drive through front heel to return to start"
+                ],
+                tips: [
+                    "Start with bodyweight to master balance",
+                    "Keep front foot flat on floor",
+                    "Don't let front knee cave inward"
+                ]
+            },
+            {
+                id: 15,
+                name: "Tricep Pushdowns",
+                muscle: "arms",
+                difficulty: "Beginner",
+                equipment: "Cable Machine",
+                videoId: "vB5OHsJ3EME",
+                description: "Isolation exercise for building horseshoe triceps.",
+                instructions: [
+                    "Stand at cable station with bar or rope attachment",
+                    "Elbows tucked at sides, upper arms fixed",
+                    "Extend arms fully, squeezing triceps",
+                    "Allow bar to come up to chest height with control",
+                    "Keep elbows stationary throughout"
+                ],
+                tips: [
+                    "Don't let elbows flare out",
+                    "Full extension at the bottom",
+                    "Control the eccentric portion"
+                ]
+            }
+        ];
+
+        // ==================== WORKOUT TEMPLATES (LOCAL) ====================
+        const WorkoutTemplates = [
+            {
+                id: 'upper-power',
+                name: "Upper Body Power",
+                category: "strength",
+                description: "Heavy compound movements for upper body strength",
+                duration: "45-60 min",
+                difficulty: "Intermediate",
+                exercises: [
+                    { exerciseId: 1, sets: 4, reps: "5-6" },
+                    { exerciseId: 5, sets: 4, reps: "6-8" },
+                    { exerciseId: 4, sets: 4, reps: "6-8" },
+                    { exerciseId: 6, sets: 3, reps: "10-12" }
+                ]
+            },
+            {
+                id: 'leg-day',
+                name: "Leg Day Destroyer",
+                category: "strength",
+                description: "Comprehensive lower body workout for mass and strength",
+                duration: "60-75 min",
+                difficulty: "Advanced",
+                exercises: [
+                    { exerciseId: 3, sets: 5, reps: "5-6" },
+                    { exerciseId: 12, sets: 4, reps: "8-10" },
+                    { exerciseId: 14, sets: 3, reps: "10-12" },
+                    { exerciseId: 8, sets: 4, reps: "12-15" }
+                ]
+            },
+            {
+                id: 'back-thickness',
+                name: "Back Thickness",
+                category: "strength",
+                description: "Build a wide, thick back with pulling movements",
+                duration: "50-60 min",
+                difficulty: "Intermediate",
+                exercises: [
+                    { exerciseId: 2, sets: 4, reps: "5-6" },
+                    { exerciseId: 4, sets: 4, reps: "8-10" },
+                    { exerciseId: 10, sets: 4, reps: "10-12" },
+                    { exerciseId: 13, sets: 4, reps: "15-20" }
+                ]
+            },
+            {
+                id: 'hiit-cardio',
+                name: "HIIT Cardio Blast",
+                category: "cardio",
+                description: "High intensity interval training for fat loss",
+                duration: "30 min",
+                difficulty: "Intermediate",
+                exercises: [
+                    { name: "Burpees", sets: 5, reps: "30 sec", rest: 30 },
+                    { name: "Mountain Climbers", sets: 5, reps: "30 sec", rest: 30 },
+                    { name: "Jump Squats", sets: 5, reps: "30 sec", rest: 30 },
+                    { name: "High Knees", sets: 5, reps: "30 sec", rest: 30 }
+                ]
+            },
+            {
+                id: 'push-day',
+                name: "Push Day (Chest/Shoulders/Tris)",
+                category: "strength",
+                description: "All pressing movements for upper body pushing muscles",
+                duration: "50-60 min",
+                difficulty: "Intermediate",
+                exercises: [
+                    { exerciseId: 1, sets: 4, reps: "6-8" },
+                    { exerciseId: 9, sets: 4, reps: "8-10" },
+                    { exerciseId: 5, sets: 4, reps: "8-10" },
+                    { exerciseId: 11, sets: 3, reps: "12-15" },
+                    { exerciseId: 15, sets: 4, reps: "12-15" }
+                ]
+            },
+            {
+                id: 'core-crusher',
+                name: "Core Crusher",
+                category: "hiit",
+                description: "Intense core workout for stability and definition",
+                duration: "20-30 min",
+                difficulty: "Beginner",
+                exercises: [
+                    { exerciseId: 7, sets: 4, reps: "45 sec" },
+                    { name: "Russian Twists", sets: 4, reps: "20 each side" },
+                    { name: "Leg Raises", sets: 4, reps: "12-15" },
+                    { name: "Dead Bug", sets: 4, reps: "10 each side" }
+                ]
+            }
+        ];
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeFromLocalStorage();
+            updateDate();
+            renderAll();
+            startHealthSync();
+            
+            // Check for active workout on load
+            if (AppState.activeWorkout) {
+                showActiveWorkoutCard();
+                startWorkoutTimer();
+            }
+        });
+
+        function initializeFromLocalStorage() {
+            // Load main data
+            const savedData = localStorage.getItem(STORAGE_KEYS.DATA);
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    AppState.data = { ...AppState.data, ...parsed };
+                } catch (e) {
+                    console.error('Error parsing saved data:', e);
+                }
+            }
+            
+            // Load settings
+            const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+            if (savedSettings) {
+                try {
+                    const parsed = JSON.parse(savedSettings);
+                    AppState.settings = { ...AppState.settings, ...parsed };
+                } catch (e) {
+                    console.error('Error parsing settings:', e);
+                }
+            }
+            
+            // Load active workout
+            const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_WORKOUT);
+            if (savedActive) {
+                try {
+                    const parsed = JSON.parse(savedActive);
+                    AppState.activeWorkout = parsed;
+                    AppState.workoutSeconds = Math.floor((Date.now() - parsed.startTime) / 1000);
+                } catch (e) {
+                    console.error('Error parsing active workout:', e);
+                }
+            }
+            
+            // Apply dark mode
+            if (AppState.settings.darkMode) {
+                document.documentElement.classList.add('dark');
+            }
+            
+            // Setup audio
+            setupAudio();
+        }
+
+        function setupAudio() {
+            AppState.audioContext = null;
+            try {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                AppState.audioContext = new AudioContext();
+            } catch(e) {
+                console.log('Web Audio API not supported');
+            }
+        }
+
+        function playBeep(frequency = 800, duration = 200, type = 'sine') {
+            if (!AppState.settings.timerSound || !AppState.audioContext) return;
+            
+            const oscillator = AppState.audioContext.createOscillator();
+            const gainNode = AppState.audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(AppState.audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            
+            gainNode.gain.setValueAtTime(0.3, AppState.audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, AppState.audioContext.currentTime + duration / 1000);
+            
+            oscillator.start(AppState.audioContext.currentTime);
+            oscillator.stop(AppState.audioContext.currentTime + duration / 1000);
+        }
+
+        function playCompletionSound() {
+            if (!AppState.settings.completionSound || !AppState.audioContext) return;
+            
+            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                setTimeout(() => playBeep(freq, 300), i * 150);
+            });
+        }
+
+        function playRestAlert() {
+            if (!AppState.settings.restAlert || !AppState.audioContext) return;
+            
+            playBeep(600, 100);
+            setTimeout(() => playBeep(600, 100), 150);
+            setTimeout(() => playBeep(800, 400), 300);
+        }
+
+        // ==================== LOCAL STORAGE OPERATIONS ====================
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(AppState.data));
+            } catch (e) {
+                console.error('Error saving data:', e);
+                showToast('Error saving data', 'error');
+            }
+        }
+
+        function saveSettingsToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(AppState.settings));
+            } catch (e) {
+                console.error('Error saving settings:', e);
+            }
+        }
+
+        function saveActiveWorkoutToLocalStorage() {
+            try {
+                if (AppState.activeWorkout) {
+                    localStorage.setItem(STORAGE_KEYS.ACTIVE_WORKOUT, JSON.stringify(AppState.activeWorkout));
+                } else {
+                    localStorage.removeItem(STORAGE_KEYS.ACTIVE_WORKOUT);
+                }
+            } catch (e) {
+                console.error('Error saving active workout:', e);
+            }
+        }
+
+        // ==================== DATA EXPORT/IMPORT (LOCAL FILE ONLY) ====================
+        function exportAllData() {
+            const exportData = {
+                version: '1.0',
+                exportDate: new Date().toISOString(),
+                data: AppState.data,
+                settings: AppState.settings
+            };
+            
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `fittrack-backup-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            showToast('Data exported successfully', 'success');
+            closeModal('dataModal');
+        }
+
+        function importData() {
+            document.getElementById('importFileInput').click();
+        }
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    
+                    // Validate structure
+                    if (!imported.data || !imported.settings) {
+                        throw new Error('Invalid file format');
+                    }
+                    
+                    if (confirm('This will overwrite your current data. Continue?')) {
+                        AppState.data = imported.data;
+                        AppState.settings = imported.settings;
+                        
+                        saveToLocalStorage();
+                        saveSettingsToLocalStorage();
+                        
+                        // Apply settings
+                        if (AppState.settings.darkMode) {
+                            document.documentElement.classList.add('dark');
+                        } else {
+                            document.documentElement.classList.remove('dark');
+                        }
+                        
+                        renderAll();
+                        showToast('Data imported successfully', 'success');
+                    }
+                } catch (err) {
+                    console.error('Import error:', err);
+                    showToast('Invalid file format', 'error');
+                }
+                
+                // Reset input
+                event.target.value = '';
+            };
+            reader.onerror = () => {
+                showToast('Error reading file', 'error');
+            };
+            reader.readAsText(file);
+            
+            closeModal('dataModal');
+        }
+
+        function clearAllData() {
+            if (confirm('WARNING: This will delete ALL your data permanently. This cannot be undone. Are you sure?')) {
+                if (confirm('Final confirmation: Delete all workouts, history, and records?')) {
+                    // Clear all data
+                    AppState.data = {
+                        workouts: [],
+                        exercises: [],
+                        history: [],
+                        personalRecords: {},
+                        favorites: [],
+                        stats: {
+                            totalWorkouts: 0,
+                            totalVolume: 0,
+                            currentStreak: 0,
+                            lastWorkoutDate: null,
+                            totalTime: 0
+                        },
+                        health: { steps: 0, distance: 0, calories: 0 }
+                    };
+                    
+                    AppState.activeWorkout = null;
+                    
+                    // Clear localStorage
+                    localStorage.removeItem(STORAGE_KEYS.DATA);
+                    localStorage.removeItem(STORAGE_KEYS.ACTIVE_WORKOUT);
+                    
+                    saveToLocalStorage();
+                    renderAll();
+                    
+                    // Hide active workout UI
+                    document.getElementById('activeWorkoutCard').classList.add('hidden');
+                    document.getElementById('activeWorkoutOverlay').classList.add('hidden');
+                    
+                    showToast('All data cleared', 'success');
+                    closeModal('dataModal');
+                }
+            }
+        }
+
+        // ==================== UI FUNCTIONS ====================
+        function updateDate() {
+            const options = { weekday: 'long', month: 'short', day: 'numeric' };
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', options);
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('[id^="tab-"]').forEach(el => {
+                el.classList.remove('tab-active', 'text-blue-600', 'dark:text-blue-400');
+                el.classList.add('text-gray-500', 'dark:text-gray-400');
+            });
+            
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            const tabBtn = document.getElementById(`tab-${tab}`);
+            tabBtn.classList.add('tab-active', 'text-blue-600', 'dark:text-blue-400');
+            tabBtn.classList.remove('text-gray-500', 'dark:text-gray-400');
+            
+            AppState.currentTab = tab;
+            
+            if (tab === 'progress') {
+                setTimeout(updateCharts, 100);
+            }
+        }
+
+        function toggleDarkMode() {
+            AppState.settings.darkMode = !AppState.settings.darkMode;
+            document.documentElement.classList.toggle('dark');
+            saveSettingsToLocalStorage();
+            updateCharts();
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+            
+            msg.textContent = message;
+            icon.className = type === 'success' ? 'fas fa-check-circle text-green-400' : 'fas fa-exclamation-circle text-red-400';
+            
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('active');
+            if (modalId === 'exerciseModal') {
+                setTimeout(() => {
+                    document.getElementById('exerciseVideo').src = '';
+                }, 300);
+            }
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        // ==================== RENDER FUNCTIONS ====================
+        function renderAll() {
+            renderDashboard();
+            renderWorkouts();
+            renderExercises();
+            renderProgress();
+            renderSocial();
+        }
+
+        function renderDashboard() {
+            document.getElementById('streakCount').textContent = AppState.data.stats.currentStreak;
+            document.getElementById('workoutsThisWeek').textContent = getWorkoutsThisWeek();
+            document.getElementById('caloriesBurned').textContent = (AppState.data.stats.totalTime * 8).toLocaleString();
+            
+            document.getElementById('healthSteps').textContent = AppState.data.health.steps.toLocaleString();
+            document.getElementById('healthDistance').textContent = (AppState.data.health.distance / 1609).toFixed(1);
+            document.getElementById('healthCalories').textContent = AppState.data.health.calories.toLocaleString();
+            
+            renderWeeklyChart();
+        }
+
+        function renderWeeklyChart() {
+            const container = document.getElementById('weeklyChart');
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const today = new Date().getDay();
+            const adjustedToday = today === 0 ? 6 : today - 1;
+            
+            // Calculate actual workout data for the week
+            const weekData = days.map((day, i) => {
+                const date = new Date();
+                date.setDate(date.getDate() - adjustedToday + i);
+                const dayStart = new Date(date.setHours(0,0,0,0));
+                const dayEnd = new Date(date.setHours(23,59,59,999));
+                
+                const dayWorkouts = AppState.data.history.filter(w => {
+                    const wDate = new Date(w.date);
+                    return wDate >= dayStart && wDate <= dayEnd;
+                });
+                
+                const totalVolume = dayWorkouts.reduce((sum, w) => sum + (w.volume || 0), 0);
+                const hasWorkout = dayWorkouts.length > 0;
+                const maxVolume = 15000; // Scale factor
+                const height = hasWorkout ? Math.min((totalVolume / maxVolume) * 100, 100) : 5;
+                
+                return {
+                    day,
+                    height: Math.max(height, 5),
+                    isToday: i === adjustedToday,
+                    hasWorkout,
+                    count: dayWorkouts.length
+                };
+            });
+            
+            container.innerHTML = weekData.map(d => `
+                <div class="flex-1 flex flex-col items-center gap-1">
+                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-t-lg relative overflow-hidden" style="height: 80px;">
+                        <div class="${d.isToday ? 'bg-blue-500' : d.hasWorkout ? 'bg-blue-400' : 'bg-gray-300 dark:bg-gray-600'} absolute bottom-0 w-full rounded-t-lg transition-all duration-500" 
+                            style="height: ${d.height}%;"></div>
+                        ${d.count > 0 ? `<div class="absolute inset-0 flex items-center justify-center text-xs font-bold text-white">${d.count}</div>` : ''}
+                    </div>
+                    <span class="text-xs font-medium ${d.isToday ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}">${d.day}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderWorkouts() {
+            const container = document.getElementById('workoutList');
+            const filter = document.querySelector('.filter-btn.bg-blue-600')?.dataset.filter || 'all';
+            
+            let workouts = WorkoutTemplates;
+            if (filter !== 'all') {
+                workouts = workouts.filter(w => w.category === filter);
+            }
+            
+            container.innerHTML = workouts.map(workout => `
+                <div class="bg-white dark:bg-dark-card p-4 rounded-2xl shadow-sm border dark:border-dark-border card-hover cursor-pointer transition-colors" 
+                    onclick='startWorkoutFromTemplate(${JSON.stringify(workout.id)})'>
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h4 class="font-bold text-lg dark:text-white">${workout.name}</h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${workout.exercises.length} exercises • ${workout.duration}</p>
+                        </div>
+                        <span class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-1 rounded-lg text-xs font-semibold capitalize">${workout.category}</span>
+                    </div>
+                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-3 line-clamp-2">${workout.description}</p>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-gray-400 dark:text-gray-500">${workout.difficulty}</span>
+                        <button class="bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 w-8 h-8 rounded-full flex items-center justify-center hover:bg-blue-200 dark:hover:bg-blue-900/50 transition">
+                            <i class="fas fa-play text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderExercises() {
+            const container = document.getElementById('exerciseList');
+            const search = document.getElementById('exerciseSearch')?.value.toLowerCase() || '';
+            const muscleFilter = document.querySelector('.muscle-filter.bg-blue-600')?.dataset.muscle || 'all';
+            
+            let exercises = ExerciseDB;
+            
+            if (search) {
+                exercises = exercises.filter(e => e.name.toLowerCase().includes(search));
+            }
+            if (muscleFilter !== 'all') {
+                exercises = exercises.filter(e => e.muscle === muscleFilter);
+            }
+            
+            container.innerHTML = exercises.map(ex => `
+                <div class="exercise-card bg-white dark:bg-dark-card p-4 rounded-2xl shadow-sm border dark:border-dark-border cursor-pointer transition-all hover:shadow-md ${AppState.data.favorites.includes(ex.id) ? 'border-l-4 border-l-red-500' : ''}"
+                    onclick="showExerciseDetail(${ex.id})">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-xl flex items-center justify-center text-2xl">
+                            ${getMuscleIcon(ex.muscle)}
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold dark:text-white">${ex.name}</h4>
+                            <div class="flex gap-2 mt-1">
+                                <span class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded capitalize">${ex.muscle}</span>
+                                <span class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded">${ex.difficulty}</span>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderProgress() {
+            document.getElementById('totalWorkouts').textContent = AppState.data.stats.totalWorkouts;
+            document.getElementById('totalVolume').textContent = AppState.data.stats.totalVolume.toLocaleString();
+            document.getElementById('currentStreak').textContent = AppState.data.stats.currentStreak;
+            document.getElementById('totalTime').textContent = Math.floor(AppState.data.stats.totalTime / 60);
+            
+            const prContainer = document.getElementById('personalRecordsList');
+            const prs = Object.entries(AppState.data.personalRecords);
+            
+            if (prs.length === 0) {
+                prContainer.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-center py-4">No records yet. Complete workouts to set PRs!</p>';
+            } else {
+                prContainer.innerHTML = prs.map(([exercise, record]) => `
+                    <div class="flex justify-between items-center p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl border border-yellow-200 dark:border-yellow-900/30">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">🏆</span>
+                            <div>
+                                <div class="font-bold dark:text-white">${exercise}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">${new Date(record.date).toLocaleDateString()}</div>
+                            </div>
+                        </div>
+                        <div class="text-xl font-bold text-yellow-600 dark:text-yellow-400">${record.weight} ${AppState.settings.unit === 'metric' ? 'kg' : 'lbs'}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderSocial() {
+            const container = document.getElementById('socialFeed');
+            
+            // Generate sample posts with local data references
+            const posts = [
+                {
+                    user: "Sarah M.",
+                    avatar: "S",
+                    time: "2 hours ago",
+                    content: `Just crushed leg day! 🦵 New PR on squats: ${AppState.data.personalRecords['Barbell Squat']?.weight || 185} lbs!`,
+                    hasPR: !!AppState.data.personalRecords['Barbell Squat'],
+                    likes: 24,
+                    comments: 5
+                },
+                {
+                    user: "Mike T.",
+                    avatar: "M",
+                    time: "4 hours ago",
+                    content: `Morning cardio complete. Feeling great with my ${AppState.data.stats.currentStreak}-day streak! 🏃‍♂️`,
+                    likes: 18,
+                    comments: 3
+                },
+                {
+                    user: "You",
+                    avatar: "Y",
+                    time: "Recently",
+                    content: AppState.data.history.length > 0 
+                        ? `Completed ${AppState.data.stats.totalWorkouts} workouts with ${AppState.data.stats.totalVolume.toLocaleString()} lbs total volume! 💪`
+                        : "Start your fitness journey today! First workout awaits! 🎯",
+                    likes: 12,
+                    comments: 2
+                }
+            ];
+            
+            container.innerHTML = posts.map(post => `
+                <div class="bg-white dark:bg-dark-card p-5 rounded-2xl shadow-sm border dark:border-dark-border transition-colors">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white font-bold">
+                            ${post.avatar}
+                        </div>
+                        <div class="flex-1">
+                            <div class="font-bold text-sm dark:text-white">${post.user}</div>
+                            <div class="text-xs text-gray-400">${post.time}</div>
+                        </div>
+                        <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                            <i class="fas fa-ellipsis-h"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm mb-3 dark:text-gray-300">${post.content}</p>
+                    <div class="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
+                        <button onclick="toggleLike(this)" class="flex items-center gap-1 hover:text-red-500 transition">
+                            <i class="far fa-heart"></i>
+                            <span>${post.likes}</span>
+                        </button>
+                        <button class="flex items-center gap-1 hover:text-blue-500 transition">
+                            <i class="far fa-comment"></i>
+                            <span>${post.comments}</span>
+                        </button>
+                        <button onclick="sharePost()" class="flex items-center gap-1 hover:text-green-500 transition ml-auto">
+                            <i class="fas fa-share"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== WORKOUT FUNCTIONS ====================
+        function startWorkoutFromTemplate(templateId) {
+            const template = WorkoutTemplates.find(t => t.id === templateId);
+            if (!template) return;
+            
+            const exercises = template.exercises.map(ex => {
+                if (ex.exerciseId) {
+                    const dbEx = ExerciseDB.find(e => e.id === ex.exerciseId);
+                    return {
+                        name: dbEx.name,
+                        exerciseId: ex.exerciseId,
+                        sets: Array(ex.sets).fill(null).map(() => ({ reps: 0, weight: 0, completed: false }))
+                    };
+                } else {
+                    return {
+                        name: ex.name,
+                        sets: Array(ex.sets).fill(null).map(() => ({ reps: parseInt(ex.reps) || 0, weight: 0, completed: false }))
+                    };
+                }
+            });
+            
+            AppState.activeWorkout = {
+                name: template.name,
+                exercises: exercises,
+                startTime: Date.now(),
+                templateId: templateId
+            };
+            
+            AppState.workoutSeconds = 0;
+            startWorkout();
+        }
+
+        function startQuickWorkout() {
+            AppState.activeWorkout = {
+                name: "Quick Workout",
+                exercises: [],
+                startTime: Date.now()
+            };
+            AppState.workoutSeconds = 0;
+            startWorkout();
+        }
+
+        function startWorkout() {
+            saveActiveWorkoutToLocalStorage();
+            showActiveWorkoutCard();
+            renderActiveWorkout();
+            document.getElementById('activeWorkoutOverlay').classList.remove('hidden');
+            document.getElementById('workoutStartTime').textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            startWorkoutTimer();
+            playBeep(600, 200);
+        }
+
+        function showActiveWorkoutCard() {
+            const card = document.getElementById('activeWorkoutCard');
+            card.classList.remove('hidden');
+            document.getElementById('activeWorkoutName').textContent = AppState.activeWorkout.name;
+            updateActiveCardProgress();
+        }
+
+        function updateActiveCardProgress() {
+            if (!AppState.activeWorkout) return;
+            
+            const totalExercises = AppState.activeWorkout.exercises.length;
+            const completedExercises = AppState.activeWorkout.exercises.filter(ex => 
+                ex.sets.some(s => s.completed)
+            ).length;
+            
+            document.getElementById('completedExercises').textContent = completedExercises;
+            document.getElementById('totalExercises').textContent = totalExercises;
+            
+            const percent = totalExercises > 0 ? (completedExercises / totalExercises) * 100 : 0;
+            document.getElementById('workoutProgressPercent').textContent = Math.round(percent) + '%';
+            document.getElementById('workoutProgressBar').style.width = percent + '%';
+        }
+
+        function startWorkoutTimer() {
+            clearInterval(AppState.workoutTimer);
+            AppState.workoutTimer = setInterval(() => {
+                AppState.workoutSeconds++;
+                const mins = Math.floor(AppState.workoutSeconds / 60).toString().padStart(2, '0');
+                const secs = (AppState.workoutSeconds % 60).toString().padStart(2, '0');
+                const timeStr = `${mins}:${secs}`;
+                
+                document.getElementById('workoutTimer').textContent = timeStr;
+                document.getElementById('overlayTimer').textContent = timeStr;
+                document.getElementById('activeWorkoutTimer').textContent = timeStr;
+                
+                updateVolumeAndSets();
+            }, 1000);
+        }
+
+        function renderActiveWorkout() {
+            const container = document.getElementById('activeExerciseList');
+            
+            if (AppState.activeWorkout.exercises.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-dumbbell text-4xl mb-2 opacity-50"></i>
+                        <p>No exercises added yet</p>
+                        <button onclick="addExerciseToWorkout()" class="mt-3 text-blue-600 font-semibold">Add Exercise</button>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = AppState.activeWorkout.exercises.map((ex, exIndex) => `
+                <div class="bg-white dark:bg-dark-card p-4 rounded-2xl shadow-sm border dark:border-dark-border transition-colors">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-bold dark:text-white">${ex.name}</h4>
+                        <div class="flex gap-2">
+                            ${ex.exerciseId ? `
+                            <button onclick="showExerciseDetail(${ex.exerciseId})" class="text-blue-500 hover:text-blue-600 text-sm p-1">
+                                <i class="fas fa-play-circle"></i>
+                            </button>
+                            ` : ''}
+                            <button onclick="removeExercise(${exIndex})" class="text-red-400 hover:text-red-600 text-sm p-1">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        ${ex.sets.map((set, setIndex) => `
+                            <div class="flex items-center gap-2 bg-gray-50 dark:bg-gray-800 p-2 rounded-lg ${set.completed ? 'opacity-60' : ''}">
+                                <span class="text-xs font-bold text-gray-400 w-8">Set ${setIndex + 1}</span>
+                                <input type="number" value="${set.weight || ''}" placeholder="${AppState.settings.unit === 'metric' ? 'kg' : 'lbs'}" 
+                                    class="w-16 text-center bg-white dark:bg-gray-700 border dark:border-gray-600 rounded py-1 text-sm dark:text-white"
+                                    onchange="updateSet(${exIndex}, ${setIndex}, 'weight', this.value)">
+                                <span class="text-gray-400">×</span>
+                                <input type="number" value="${set.reps || ''}" placeholder="reps" 
+                                    class="w-16 text-center bg-white dark:bg-gray-700 border dark:border-gray-600 rounded py-1 text-sm dark:text-white"
+                                    onchange="updateSet(${exIndex}, ${setIndex}, 'reps', this.value)">
+                                <button onclick="toggleSetComplete(${exIndex}, ${setIndex}, this)" 
+                                    class="ml-auto w-8 h-8 rounded-full flex items-center justify-center transition ${set.completed ? 'bg-green-500 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-400 dark:text-gray-500'}">
+                                    <i class="fas fa-check text-xs"></i>
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button onclick="addSet(${exIndex})" class="w-full mt-2 py-2 text-sm text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30 transition">
+                        + Add Set
+                    </button>
+                </div>
+            `).join('');
+            
+            updateVolumeAndSets();
+        }
+
+        function updateSet(exIndex, setIndex, field, value) {
+            AppState.activeWorkout.exercises[exIndex].sets[setIndex][field] = parseFloat(value) || 0;
+            saveActiveWorkoutToLocalStorage();
+            updateVolumeAndSets();
+        }
+
+        function toggleSetComplete(exIndex, setIndex, btn) {
+            const set = AppState.activeWorkout.exercises[exIndex].sets[setIndex];
+            set.completed = !set.completed;
+            
+            if (set.completed) {
+                btn.classList.remove('bg-gray-200', 'dark:bg-gray-600', 'text-gray-400', 'dark:text-gray-500');
+                btn.classList.add('bg-green-500', 'text-white');
+                playBeep(1000, 100);
+                
+                // Check for PR
+                checkPersonalRecord(AppState.activeWorkout.exercises[exIndex].name, set.weight);
+                
+                // Auto-start rest timer
+                if (AppState.settings.defaultRestTime > 0) {
+                    setTimeout(() => startRestTimer(), 500);
+                }
+            } else {
+                btn.classList.add('bg-gray-200', 'dark:bg-gray-600', 'text-gray-400', 'dark:text-gray-500');
+                btn.classList.remove('bg-green-500', 'text-white');
+            }
+            
+            saveActiveWorkoutToLocalStorage();
+            renderActiveWorkout();
+            updateActiveCardProgress();
+        }
+
+        function checkPersonalRecord(exerciseName, weight) {
+            const currentPR = AppState.data.personalRecords[exerciseName];
+            if (!currentPR || weight > currentPR.weight) {
+                AppState.data.personalRecords[exerciseName] = {
+                    weight: weight,
+                    date: new Date().toISOString()
+                };
+                saveToLocalStorage();
+                showToast(`New PR for ${exerciseName}!`, 'success');
+                
+                if (AppState.activeWorkout) {
+                    AppState.activeWorkout.newPR = true;
+                }
+            }
+        }
+
+        function addSet(exIndex) {
+            AppState.activeWorkout.exercises[exIndex].sets.push({ reps: 0, weight: 0, completed: false });
+            saveActiveWorkoutToLocalStorage();
+            renderActiveWorkout();
+        }
+
+        function removeExercise(exIndex) {
+            if (confirm('Remove this exercise?')) {
+                AppState.activeWorkout.exercises.splice(exIndex, 1);
+                saveActiveWorkoutToLocalStorage();
+                renderActiveWorkout();
+                updateActiveCardProgress();
+            }
+        }
+
+        function addExerciseToWorkout() {
+            closeModal('activeWorkoutOverlay');
+            switchTab('exercises');
+            showToast('Select an exercise to add', 'success');
+        }
+
+        function addToCurrentWorkout() {
+            const exerciseId = parseInt(document.getElementById('exerciseModal').dataset.currentExerciseId);
+            const exercise = ExerciseDB.find(e => e.id === exerciseId);
+            
+            if (!exercise || !AppState.activeWorkout) {
+                showToast('No active workout', 'error');
+                return;
+            }
+            
+            AppState.activeWorkout.exercises.push({
+                name: exercise.name,
+                exerciseId: exercise.id,
+                sets: [{ reps: 0, weight: 0, completed: false }]
+            });
+            
+            saveActiveWorkoutToLocalStorage();
+            closeModal('exerciseModal');
+            
+            document.getElementById('activeWorkoutOverlay').classList.remove('hidden');
+            renderActiveWorkout();
+            showToast('Exercise added', 'success');
+        }
+
+        function updateVolumeAndSets() {
+            let volume = 0;
+            let sets = 0;
+            
+            AppState.activeWorkout.exercises.forEach(ex => {
+                ex.sets.forEach(set => {
+                    if (set.completed) {
+                        volume += (set.weight * set.reps);
+                        sets++;
+                    }
+                });
+            });
+            
+            document.getElementById('overlayVolume').textContent = volume.toLocaleString();
+            document.getElementById('overlaySets').textContent = sets;
+        }
+
+        function minimizeWorkout() {
+            document.getElementById('activeWorkoutOverlay').classList.add('hidden');
+            switchTab('dashboard');
+        }
+
+        function resumeWorkout() {
+            document.getElementById('activeWorkoutOverlay').classList.remove('hidden');
+        }
+
+        function cancelWorkout() {
+            if (confirm('Cancel this workout? All progress will be lost.')) {
+                clearInterval(AppState.workoutTimer);
+                AppState.activeWorkout = null;
+                AppState.workoutSeconds = 0;
+                saveActiveWorkoutToLocalStorage();
+                document.getElementById('activeWorkoutOverlay').classList.add('hidden');
+                document.getElementById('activeWorkoutCard').classList.add('hidden');
+                showToast('Workout cancelled', 'error');
+            }
+        }
+
+        function finishWorkout() {
+            clearInterval(AppState.workoutTimer);
+            
+            // Calculate stats
+            const duration = Math.floor(AppState.workoutSeconds / 60);
+            let volume = 0;
+            let sets = 0;
+            
+            AppState.activeWorkout.exercises.forEach(ex => {
+                ex.sets.forEach(set => {
+                    if (set.completed) {
+                        volume += (set.weight * set.reps);
+                        sets++;
+                    }
+                });
+            });
+            
+            const calories = Math.floor(AppState.workoutSeconds * 0.15);
+            
+            // Save to history
+            const workoutRecord = {
+                id: Date.now(),
+                name: AppState.activeWorkout.name,
+                date: new Date().toISOString(),
+                duration: AppState.workoutSeconds,
+                volume: volume,
+                sets: sets,
+                calories: calories,
+                exercises: AppState.activeWorkout.exercises
+            };
+            
+            AppState.data.history.push(workoutRecord);
+            
+            // Update stats
+            AppState.data.stats.totalWorkouts++;
+            AppState.data.stats.totalVolume += volume;
+            AppState.data.stats.totalTime += Math.floor(AppState.workoutSeconds / 60);
+            
+            // Update streak
+            const today = new Date().toDateString();
+            const lastWorkout = AppState.data.stats.lastWorkoutDate;
+            
+            if (lastWorkout) {
+                const lastDate = new Date(lastWorkout);
+                const diffDays = Math.floor((new Date() - lastDate) / (1000 * 60 * 60 * 24));
+                
+                if (diffDays === 1) {
+                    AppState.data.stats.currentStreak++;
+                } else if (diffDays > 1) {
+                    AppState.data.stats.currentStreak = 1;
+                }
+            } else {
+                AppState.data.stats.currentStreak = 1;
+            }
+            
+            AppState.data.stats.lastWorkoutDate = new Date().toISOString();
+            saveToLocalStorage();
+            
+            // Show completion modal
+            document.getElementById('completeDuration').textContent = duration;
+            document.getElementById('completeVolume').textContent = volume.toLocaleString();
+            document.getElementById('completeCalories').textContent = calories;
+            
+            if (AppState.activeWorkout.newPR) {
+                document.getElementById('newPRBadge').classList.remove('hidden');
+                playCompletionSound();
+            } else {
+                document.getElementById('newPRBadge').classList.add('hidden');
+            }
+            
+            createConfetti();
+            openModal('completeModal');
+            
+            // Clear active workout
+            AppState.activeWorkout = null;
+            saveActiveWorkoutToLocalStorage();
+            document.getElementById('activeWorkoutOverlay').classList.add('hidden');
+            document.getElementById('activeWorkoutCard').classList.add('hidden');
+            
+            renderAll();
+        }
+
+        function closeCompleteModal() {
+            closeModal('completeModal');
+            switchTab('dashboard');
+        }
+
+        // ==================== REST TIMER ====================
+        function toggleRestTimer() {
+            if (AppState.restTimer) {
+                closeRestTimer();
+            } else {
+                startRestTimer();
+            }
+        }
+
+        function startRestTimer() {
+            AppState.restSeconds = AppState.settings.defaultRestTime;
+            AppState.restPaused = false;
+            document.getElementById('restTimerOverlay').classList.remove('hidden');
+            updateRestDisplay();
+            
+            clearInterval(AppState.restTimer);
+            AppState.restTimer = setInterval(() => {
+                if (!AppState.restPaused) {
+                    AppState.restSeconds--;
+                    updateRestDisplay();
+                    
+                    if (AppState.restSeconds <= 0) {
+                        playRestAlert();
+                        clearInterval(AppState.restTimer);
+                        AppState.restTimer = null;
+                        setTimeout(() => closeRestTimer(), 2000);
+                    } else if (AppState.restSeconds <= 5) {
+                        playBeep(800, 100);
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateRestDisplay() {
+            const mins = Math.floor(AppState.restSeconds / 60).toString().padStart(2, '0');
+            const secs = (AppState.restSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('restTimerDisplay').textContent = `${mins}:${secs}`;
+        }
+
+        function toggleRestPause() {
+            AppState.restPaused = !AppState.restPaused;
+            const btn = document.getElementById('restPauseBtn');
+            btn.innerHTML = AppState.restPaused ? '<i class="fas fa-play"></i>' : '<i class="fas fa-pause"></i>';
+        }
+
+        function adjustRestTime(seconds) {
+            AppState.restSeconds = Math.max(0, AppState.restSeconds + seconds);
+            updateRestDisplay();
+        }
+
+        function closeRestTimer() {
+            clearInterval(AppState.restTimer);
+            AppState.restTimer = null;
+            document.getElementById('restTimerOverlay').classList.add('hidden');
+        }
+
+        // ==================== EXERCISE FUNCTIONS ====================
+        function showExerciseDetail(exerciseId) {
+            const exercise = ExerciseDB.find(e => e.id === exerciseId);
+            if (!exercise) return;
+            
+            document.getElementById('exerciseModal').dataset.currentExerciseId = exerciseId;
+            document.getElementById('exerciseTitle').textContent = exercise.name;
+            document.getElementById('exerciseMuscle').textContent = exercise.muscle.charAt(0).toUpperCase() + exercise.muscle.slice(1);
+            document.getElementById('exerciseDifficulty').textContent = exercise.difficulty;
+            document.getElementById('exerciseEquipment').textContent = exercise.equipment;
+            document.getElementById('exerciseDescription').textContent = exercise.description;
+            document.getElementById('exerciseVideo').src = `https://www.youtube.com/embed/${exercise.videoId}?autoplay=0&rel=0`;
+            
+            document.getElementById('exerciseInstructions').innerHTML = exercise.instructions.map(i => `<li>${i}</li>`).join('');
+            document.getElementById('exerciseTips').innerHTML = exercise.tips.map(t => `<li>${t}</li>`).join('');
+            
+            const favBtn = document.getElementById('favoriteBtn');
+            if (AppState.data.favorites.includes(exerciseId)) {
+                favBtn.innerHTML = '<i class="fas fa-heart text-red-500"></i>';
+            } else {
+                favBtn.innerHTML = '<i class="far fa-heart"></i>';
+            }
+            
+            openModal('exerciseModal');
+        }
+
+        function toggleFavoriteExercise() {
+            const exerciseId = parseInt(document.getElementById('exerciseModal').dataset.currentExerciseId);
+            const index = AppState.data.favorites.indexOf(exerciseId);
+            
+            if (index > -1) {
+                AppState.data.favorites.splice(index, 1);
+                showToast('Removed from favorites', 'success');
+            } else {
+                AppState.data.favorites.push(exerciseId);
+                showToast('Added to favorites', 'success');
+            }
+            
+            saveToLocalStorage();
+            renderExercises();
+            
+            const favBtn = document.getElementById('favoriteBtn');
+            if (AppState.data.favorites.includes(exerciseId)) {
+                favBtn.innerHTML = '<i class="fas fa-heart text-red-500"></i>';
+            } else {
+                favBtn.innerHTML = '<i class="far fa-heart"></i>';
+            }
+        }
+
+        function searchExercises(query) {
+            renderExercises();
+        }
+
+        function filterByMuscle(muscle) {
+            document.querySelectorAll('.muscle-filter').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+            });
+            
+            event.target.classList.remove('bg-gray-200', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+            event.target.classList.add('bg-blue-600', 'text-white');
+            
+            renderExercises();
+        }
+
+        function getMuscleIcon(muscle) {
+            const icons = {
+                chest: '💪',
+                back: '🏋️',
+                legs: '🦵',
+                shoulders: '🤷',
+                arms: '💪',
+                core: ' abdomen '
+            };
+            return icons[muscle] || '🏃';
+        }
+
+        function logExerciseHistory() {
+            showToast('History view coming soon', 'success');
+            closeModal('exerciseModal');
+        }
+
+        // ==================== CHART FUNCTIONS ====================
+        function updateCharts() {
+            updateProgressChart();
+            updateVolumeChart();
+        }
+
+        function updateProgressChart() {
+            const ctx = document.getElementById('progressChart');
+            if (!ctx) return;
+            
+            const exercise = document.getElementById('chartExerciseSelect')?.value || 'bench';
+            const exerciseNames = {
+                bench: 'Barbell Bench Press',
+                squat: 'Barbell Squat',
+                deadlift: 'Deadlift'
+            };
+            
+            // Get actual data from history
+            const exerciseName = exerciseNames[exercise];
+            const historyData = AppState.data.history
+                .filter(w => w.exercises.some(e => e.name === exerciseName))
+                .slice(-6)
+                .map(w => {
+                    const ex = w.exercises.find(e => e.name === exerciseName);
+                    const maxWeight = Math.max(...ex.sets.filter(s => s.completed).map(s => s.weight), 0);
+                    return {
+                        date: new Date(w.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                        weight: maxWeight
+                    };
+                });
+            
+            // Fill with sample data if no history
+            const labels = historyData.length > 0 ? historyData.map(d => d.date) : ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'];
+            const data = historyData.length > 0 ? historyData.map(d => d.weight) : 
+                (exercise === 'bench' ? [185, 195, 200, 205, 215, 225] :
+                 exercise === 'squat' ? [225, 235, 245, 255, 265, 275] :
+                 [315, 325, 335, 345, 355, 365]);
+            
+            if (AppState.charts.progress) {
+                AppState.charts.progress.destroy();
+            }
+            
+            AppState.charts.progress = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: exerciseName,
+                        data: data,
+                        borderColor: '#3b82f6',
+                        backgroundColor: AppState.settings.darkMode ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#3b82f6',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { color: AppState.settings.darkMode ? '#fff' : '#333' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: { color: AppState.settings.darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' },
+                            ticks: { color: AppState.settings.darkMode ? '#fff' : '#333' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: AppState.settings.darkMode ? '#fff' : '#333' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateVolumeChart() {
+            const ctx = document.getElementById('volumeChart');
+            if (!ctx) return;
+            
+            // Calculate weekly volume from actual history
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const today = new Date().getDay();
+            const adjustedToday = today === 0 ? 6 : today - 1;
+            
+            const weeklyData = days.map((day, i) => {
+                const date = new Date();
+                date.setDate(date.getDate() - adjustedToday + i);
+                const dayStart = new Date(date.setHours(0,0,0,0));
+                const dayEnd = new Date(date.setHours(23,59,59,999));
+                
+                const dayWorkouts = AppState.data.history.filter(w => {
+                    const wDate = new Date(w.date);
+                    return wDate >= dayStart && wDate <= dayEnd;
+                });
+                
+                return dayWorkouts.reduce((sum, w) => sum + (w.volume || 0), 0);
+            });
+            
+            if (AppState.charts.volume) {
+                AppState.charts.volume.destroy();
+            }
+            
+            AppState.charts.volume = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Volume',
+                        data: weeklyData,
+                        backgroundColor: '#8b5cf6',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: AppState.settings.darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' },
+                            ticks: { color: AppState.settings.darkMode ? '#fff' : '#333' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: AppState.settings.darkMode ? '#fff' : '#333' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== EXPORT FUNCTIONS (LOCAL FILES ONLY) ====================
+        function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(20);
+            doc.text('FitTrack Pro - Workout Report', 20, 30);
+            
+            doc.setFontSize(12);
+            doc.text(`Generated: ${new Date().toLocaleDateString()}`, 20, 45);
+            doc.text(`Total Workouts: ${AppState.data.stats.totalWorkouts}`, 20, 60);
+            doc.text(`Total Volume: ${AppState.data.stats.totalVolume.toLocaleString()} ${AppState.settings.unit === 'metric' ? 'kg' : 'lbs'}`, 20, 70);
+            doc.text(`Current Streak: ${AppState.data.stats.currentStreak} days`, 20, 80);
+            
+            doc.setFontSize(16);
+            doc.text('Recent Workouts', 20, 100);
+            
+            let y = 115;
+            AppState.data.history.slice(-5).forEach((workout) => {
+                doc.setFontSize(10);
+                doc.text(`${new Date(workout.date).toLocaleDateString()} - ${workout.name}`, 20, y);
+                doc.text(`Duration: ${Math.floor(workout.duration / 60)}min | Volume: ${workout.volume} ${AppState.settings.unit === 'metric' ? 'kg' : 'lbs'} | Calories: ${workout.calories}`, 30, y + 5);
+                y += 15;
+            });
+            
+            if (Object.keys(AppState.data.personalRecords).length > 0) {
+                y += 10;
+                doc.setFontSize(16);
+                doc.text('Personal Records', 20, y);
+                y += 15;
+                
+                Object.entries(AppState.data.personalRecords).forEach(([exercise, record]) => {
+                    doc.setFontSize(10);
+                    doc.text(`${exercise}: ${record.weight} ${AppState.settings.unit === 'metric' ? 'kg' : 'lbs'} (${new Date(record.date).toLocaleDateString()})`, 20, y);
+                    y += 10;
+                });
+            }
+            
+            doc.save('fittrack-report.pdf');
+            showToast('PDF exported successfully', 'success');
+        }
+
+        function exportToCSV() {
+            let csv = 'Date,Workout Name,Duration (min),Volume (' + (AppState.settings.unit === 'metric' ? 'kg' : 'lbs') + '),Calories,Exercises\n';
+            
+            AppState.data.history.forEach(workout => {
+                const exercises = workout.exercises.map(e => e.name).join('; ');
+                csv += `${new Date(workout.date).toLocaleDateString()},${workout.name},${Math.floor(workout.duration / 60)},${workout.volume},${workout.calories},"${exercises}"\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'fittrack-workouts.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            showToast('CSV exported successfully', 'success');
+        }
+
+        // ==================== SOCIAL FUNCTIONS ====================
+        function shareWorkout() {
+            const text = `Just crushed a workout on FitTrack Pro! 💪 ${AppState.data.stats.currentStreak}-day streak! ${AppState.data.stats.totalWorkouts} total workouts! #FitTrack`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'My FitTrack Workout',
+                    text: text,
+                    url: window.location.href
+                }).catch(() => {
+                    navigator.clipboard.writeText(text);
+                    showToast('Copied to clipboard!', 'success');
+                });
+            } else {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('Copied to clipboard!', 'success');
+                });
+            }
+        }
+
+        function toggleLike(btn) {
+            const icon = btn.querySelector('i');
+            const count = btn.querySelector('span');
+            
+            if (icon.classList.contains('far')) {
+                icon.classList.remove('far');
+                icon.classList.add('fas', 'text-red-500');
+                count.textContent = parseInt(count.textContent) + 1;
+            } else {
+                icon.classList.remove('fas', 'text-red-500');
+                icon.classList.add('far');
+                count.textContent = parseInt(count.textContent) - 1;
+            }
+        }
+
+        function sharePost() {
+            showToast('Post shared!', 'success');
+        }
+
+        function refreshFeed() {
+            renderSocial();
+            showToast('Feed refreshed', 'success');
+        }
+
+        // ==================== QUICK LOG ====================
+        function showQuickLog() {
+            openModal('quickLogModal');
+        }
+
+        function quickLog(type) {
+            closeModal('quickLogModal');
+            
+            const inputs = {
+                weight: { label: 'Body Weight', unit: AppState.settings.unit === 'metric' ? 'kg' : 'lbs' },
+                measurement: { label: 'Body Part (e.g., Waist)', unit: 'in/cm' },
+                food: { label: 'Calories', unit: 'kcal' },
+                sleep: { label: 'Hours Slept', unit: 'hours' },
+                water: { label: 'Water Intake', unit: 'oz/ml' },
+                photo: { label: 'Photo', unit: '' }
+            };
+            
+            const config = inputs[type];
+            if (type === 'photo') {
+                showToast('Camera functionality would open here', 'success');
+                return;
+            }
+            
+            const value = prompt(`Enter ${config.label} (${config.unit}):`);
+            if (value) {
+                // Save to local data structure
+                if (!AppState.data.logs) AppState.data.logs = {};
+                if (!AppState.data.logs[type]) AppState.data.logs[type] = [];
+                
+                AppState.data.logs[type].push({
+                    value: parseFloat(value),
+                    date: new Date().toISOString()
+                });
+                
+                saveToLocalStorage();
+                showToast(`${config.label} logged: ${value}${config.unit}`, 'success');
+            }
+        }
+
+        // ==================== SETTINGS ====================
+        function showProfile() {
+            document.getElementById('setting-timerSound').classList.toggle('bg-blue-600', AppState.settings.timerSound);
+            document.getElementById('setting-timerSound').classList.toggle('bg-gray-400', !AppState.settings.timerSound);
+            document.getElementById('setting-completionSound').classList.toggle('bg-blue-600', AppState.settings.completionSound);
+            document.getElementById('setting-completionSound').classList.toggle('bg-gray-400', !AppState.settings.completionSound);
+            document.getElementById('setting-restAlert').classList.toggle('bg-blue-600', AppState.settings.restAlert);
+            document.getElementById('setting-restAlert').classList.toggle('bg-gray-400', !AppState.settings.restAlert);
+            
+            document.getElementById('defaultRestTime').value = AppState.settings.defaultRestTime;
+            document.getElementById('restTimeDisplay').textContent = AppState.settings.defaultRestTime;
+            
+            document.getElementById('unit-imperial').classList.toggle('bg-blue-600', AppState.settings.unit === 'imperial');
+            document.getElementById('unit-imperial').classList.toggle('text-white', AppState.settings.unit === 'imperial');
+            document.getElementById('unit-metric').classList.toggle('bg-blue-600', AppState.settings.unit === 'metric');
+            document.getElementById('unit-metric').classList.toggle('text-white', AppState.settings.unit === 'metric');
+            
+            openModal('profileModal');
+        }
+
+        function toggleSetting(setting) {
+            AppState.settings[setting] = !AppState.settings[setting];
+            const btn = document.getElementById(`setting-${setting}`);
+            const isOn = AppState.settings[setting];
+            
+            btn.classList.toggle('bg-blue-600', isOn);
+            btn.classList.toggle('bg-gray-400', !isOn);
+            
+            const knob = btn.querySelector('div');
+            if (isOn) {
+                knob.style.right = '4px';
+                knob.style.left = 'auto';
+            } else {
+                knob.style.left = '4px';
+                knob.style.right = 'auto';
+            }
+        }
+
+        function setUnit(unit) {
+            AppState.settings.unit = unit;
+            document.getElementById('unit-imperial').classList.toggle('bg-blue-600', unit === 'imperial');
+            document.getElementById('unit-imperial').classList.toggle('text-white', unit === 'imperial');
+            document.getElementById('unit-imperial').classList.toggle('bg-gray-200', unit !== 'imperial');
+            document.getElementById('unit-imperial').classList.toggle('text-gray-700', unit !== 'imperial');
+            
+            document.getElementById('unit-metric').classList.toggle('bg-blue-600', unit === 'metric');
+            document.getElementById('unit-metric').classList.toggle('text-white', unit === 'metric');
+            document.getElementById('unit-metric').classList.toggle('bg-gray-200', unit !== 'metric');
+            document.getElementById('unit-metric').classList.toggle('text-gray-700', unit !== 'metric');
+        }
+
+        function updateRestTimeDisplay(value) {
+            document.getElementById('restTimeDisplay').textContent = value;
+        }
+
+        function saveSettings() {
+            AppState.settings.defaultRestTime = parseInt(document.getElementById('defaultRestTime').value);
+            saveSettingsToLocalStorage();
+            closeModal('profileModal');
+            showToast('Settings saved', 'success');
+        }
+
+        function showDataMenu() {
+            openModal('dataModal');
+        }
+
+        function showNotifications() {
+            showToast('No new notifications', 'success');
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function getWorkoutsThisWeek() {
+            const weekAgo = new Date();
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            
+            return AppState.data.history.filter(w => new Date(w.date) > weekAgo).length;
+        }
+
+        function filterWorkouts(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+            });
+            
+            event.target.classList.remove('bg-gray-200', 'dark:bg-gray-700', 'text-gray-700', 'dark:text-gray-300');
+            event.target.classList.add('bg-blue-600', 'text-white');
+            
+            renderWorkouts();
+        }
+
+        function createCustomWorkout() {
+            const name = prompt('Enter workout name:');
+            if (name) {
+                const newTemplate = {
+                    id: 'custom-' + Date.now(),
+                    name: name,
+                    category: 'strength',
+                    description: 'Custom workout',
+                    duration: '45 min',
+                    difficulty: 'Intermediate',
+                    exercises: []
+                };
+                WorkoutTemplates.push(newTemplate);
+                renderWorkouts();
+                showToast('Custom workout created', 'success');
+            }
+        }
+
+        function openExerciseLibrary() {
+            switchTab('exercises');
+        }
+
+        function createConfetti() {
+            const colors = ['#3b82f6', '#8b5cf6', '#f59e0b', '#10b981', '#ef4444'];
+            
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        function startHealthSync() {
+            // Simulate health data updates locally
+            setInterval(() => {
+                AppState.data.health.steps += Math.floor(Math.random() * 10);
+                AppState.data.health.calories += Math.floor(Math.random() * 2);
+                
+                if (AppState.data.health.steps % 100 === 0) {
+                    document.getElementById('healthSteps').textContent = AppState.data.health.steps.toLocaleString();
+                    document.getElementById('healthCalories').textContent = AppState.data.health.calories.toLocaleString();
+                }
+            }, 5000);
+        }
+
+        // Close modals on outside click
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    closeModal(modal.id);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
